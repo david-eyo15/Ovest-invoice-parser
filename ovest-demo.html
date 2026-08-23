@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>OVEST V2.3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Unbounded:wght@900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0a0a;--surface:#111;--s2:#161616;--border:#1e1e1e;--border2:#252525;
+  --accent:#f5a623;--accent2:rgba(245,166,35,.12);
+  --r1:#4caf50;--r2:#5c9aff;--r3:#ff8c5c;
+  --text:#e8e8e8;--muted:#555;--muted2:#888;--font:'DM Mono',monospace;
+  --green:#4caf50;--red:#e05555;--yellow:#f5c842;--purple:#c8a8ff;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;overflow:hidden}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;
+  padding:13px 16px 11px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0}
+.logo{font-family:'Unbounded',sans-serif;font-weight:900;font-size:18px;letter-spacing:2px;color:var(--accent)}
+.logo span{font-size:10px;color:var(--muted2);letter-spacing:1px;margin-left:6px;font-family:var(--font)}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.ai-toggle{display:flex;align-items:center;gap:6px;cursor:pointer;padding:7px 10px;
+  border:1px solid var(--border);border-radius:4px;background:var(--surface)}
+.ai-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);transition:.2s;flex-shrink:0}
+.ai-toggle.on .ai-dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+.ai-lbl{font-size:9px;letter-spacing:1px;color:var(--muted2);transition:.2s}
+.ai-toggle.on .ai-lbl{color:var(--green)}
+.key-btn{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+  padding:7px 9px;font-size:11px;cursor:pointer;line-height:1}
+.key-btn.set{border-color:rgba(92,154,255,.35)}
+.dup-note{font-size:9px;color:var(--purple);margin-top:6px}
+.warn-banner{font-size:9px;color:var(--yellow);background:rgba(245,200,66,.05);
+  border:1px solid rgba(245,200,66,.15);border-radius:5px;padding:7px 10px;margin-top:8px;line-height:1.6}
+
+/* ── NAV ── */
+nav{display:flex;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0}
+.tab-btn{flex:1;padding:11px 2px;font-family:var(--font);font-size:9px;letter-spacing:.7px;
+  color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;
+  cursor:pointer;transition:.15s;position:relative}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-badge{position:absolute;top:6px;right:calc(50% - 18px);background:var(--accent);color:#000;
+  font-size:8px;padding:1px 4px;border-radius:8px;font-weight:700;min-width:14px;text-align:center}
+.tab-badge.pending{background:#f5c842;color:#000}
+.tab-badge.zero{display:none}
+
+/* ── PANES ── */
+.tab-pane{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tab-pane.active{display:flex;flex-direction:column}
+.pane-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;padding-bottom:28px}
+
+/* ── FORMS ── */
+textarea{width:100%;min-height:160px;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:6px;padding:12px;
+  font-family:var(--font);font-size:12px;resize:none;outline:none;line-height:1.6}
+textarea:focus{border-color:var(--accent)}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:9px;letter-spacing:.8px;color:var(--muted2);margin-bottom:5px}
+.form-group input,.form-group select{width:100%;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:4px;padding:10px 12px;
+  font-family:var(--font);font-size:13px;outline:none;-webkit-appearance:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.sn-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ── BUTTONS ── */
+.btn{display:block;width:100%;padding:13px;font-family:var(--font);
+  font-size:11px;letter-spacing:1.2px;font-weight:500;border:none;border-radius:6px;cursor:pointer;transition:.15s}
+.btn+.btn{margin-top:8px}
+.btn-amber{background:var(--accent);color:#000}
+.btn-amber:active{filter:brightness(.85)}
+.btn-amber:disabled{background:#333;color:#555;cursor:not-allowed}
+.btn-blue{background:#0d1f33;color:var(--r2);border:1px solid rgba(92,154,255,.35)}
+.btn-blue:active{filter:brightness(1.2)}
+.btn-green{background:#0d1f0d;color:var(--green);border:1px solid rgba(76,175,80,.4)}
+.btn-green:active{filter:brightness(1.2)}
+.btn-danger{background:#1f0d0d;color:var(--red);border:1px solid rgba(224,85,85,.35)}
+.btn-danger:active{filter:brightness(1.2)}
+.btn-ghost{background:none;color:var(--muted2);border:1px solid var(--border)}
+.btn-ghost:active{background:var(--surface)}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1}
+
+/* ── PARSE TAB ── */
+.parse-actions{display:flex;gap:8px;margin-top:10px}
+.parse-actions .btn{flex:1;margin:0}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+  padding:12px 14px;margin-top:14px}
+.info-card h4{font-size:9px;letter-spacing:1px;color:var(--accent);margin-bottom:8px}
+.info-card p{font-size:10px;color:var(--muted2);line-height:1.9;margin-bottom:2px}
+.info-card code{color:#999;font-size:9px}
+
+/* ── STATS BAR ── */
+.stats-row{display:flex;gap:6px;margin-bottom:10px}
+.stat-card{flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:9px 6px;text-align:center}
+.stat-card.r1{border-color:rgba(76,175,80,.2)}
+.stat-card.r2{border-color:rgba(92,154,255,.2)}
+.stat-card.r3{border-color:rgba(255,140,92,.2)}
+.stat-lbl{font-size:8px;letter-spacing:.7px;color:var(--muted);margin-bottom:3px}
+.stat-val{font-size:12px;font-weight:500}
+.stat-card.r1 .stat-val{color:var(--r1)}
+.stat-card.r2 .stat-val{color:var(--r2)}
+.stat-card.r3 .stat-val{color:var(--r3)}
+.grand-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+  padding:11px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.grand-lbl{font-size:9px;color:var(--muted2);letter-spacing:.7px}
+.grand-sub{font-size:9px;color:var(--muted);margin-top:2px}
+.grand-val{font-size:17px;color:var(--accent);font-weight:500}
+.grand-wk{font-size:9px;color:var(--muted);text-align:right;margin-top:2px}
+
+/* ── REGION FILTER ── */
+.region-filter{display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.region-filter::-webkit-scrollbar{display:none}
+.rfilt{flex-shrink:0;padding:6px 12px;border:1px solid var(--border);border-radius:4px;
+  font-family:var(--font);font-size:9px;letter-spacing:.7px;color:var(--muted);
+  background:var(--surface);cursor:pointer;transition:.15s}
+.rfilt.active{border-color:var(--accent);color:var(--accent);background:var(--accent2)}
+
+/* ── ENTRY CARDS ── */
+.entry-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  margin-bottom:8px;overflow:hidden;transition:border-color .15s}
+.entry-card.status-approved{border-left:3px solid var(--green)}
+.entry-card.status-rejected{opacity:.45;border-left:3px solid var(--red)}
+.entry-card.status-pending{border-left:3px solid var(--yellow)}
+
+.ecard-top{display:flex;justify-content:space-between;align-items:flex-start;
+  padding:11px 12px 7px;cursor:pointer}
+.ecard-desc{font-size:12px;font-weight:500;flex:1;padding-right:8px;line-height:1.45}
+.ecard-right{display:flex;align-items:flex-start;gap:4px;flex-shrink:0}
+.ecard-total{font-size:13px;font-weight:500;color:var(--accent)}
+.ecard-del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;
+  padding:0 0 0 8px;line-height:1;display:flex;align-items:center}
+.ecard-del:active{color:var(--red)}
+
+.ecard-meta{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 7px}
+.tag{font-size:8px;letter-spacing:.4px;padding:2px 6px;border-radius:3px;
+  border:1px solid var(--border);color:var(--muted2);white-space:nowrap}
+.tag.dt{color:#bbb}
+.tag.r1{color:var(--r1);border-color:rgba(76,175,80,.3);background:rgba(76,175,80,.06)}
+.tag.r2{color:var(--r2);border-color:rgba(92,154,255,.3);background:rgba(92,154,255,.06)}
+.tag.r3{color:var(--r3);border-color:rgba(255,140,92,.3);background:rgba(255,140,92,.06)}
+.tag.truck{color:var(--yellow);border-color:rgba(245,200,66,.3)}
+.tag.plate{color:#bbb;border-color:var(--border2)}
+.tag.plate-old{color:var(--muted);border-color:var(--border);font-style:italic}
+.tag.qty{color:var(--purple);border-color:rgba(200,168,255,.3)}
+.tag.mon{color:var(--green);border-color:rgba(76,175,80,.35);background:rgba(76,175,80,.08);cursor:pointer}
+.tag.moff{color:var(--muted);border-color:var(--border);cursor:pointer}
+.tag.conf-hi{color:var(--green);border-color:rgba(76,175,80,.3)}
+.tag.conf-mid{color:var(--yellow);border-color:rgba(245,200,66,.3)}
+.tag.conf-lo{color:var(--red);border-color:rgba(224,85,85,.3)}
+.tag.st-approved{color:var(--green);border-color:rgba(76,175,80,.4);background:rgba(76,175,80,.08)}
+.tag.st-pending{color:var(--yellow);border-color:rgba(245,200,66,.4);background:rgba(245,200,66,.06)}
+.tag.st-rejected{color:var(--red);border-color:rgba(224,85,85,.3)}
+
+.ecard-bd{padding:5px 12px 8px;border-top:1px solid var(--border)}
+.bd-item{font-size:9px;color:var(--muted2);line-height:1.9}
+.ecard-math{display:flex;border-top:1px solid var(--border)}
+.math-cell{flex:1;padding:7px 5px;text-align:center;border-right:1px solid var(--border)}
+.math-cell:last-child{border-right:none}
+.math-lbl{font-size:8px;color:var(--muted);letter-spacing:.3px;margin-bottom:2px}
+.math-val{font-size:10px;color:#bbb}
+
+/* ── REVIEW QUEUE (flashcard) ── */
+.queue-header{padding:14px 14px 10px;border-bottom:1px solid var(--border);flex-shrink:0}
+.queue-progress{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.progress-bar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s}
+.progress-lbl{font-size:9px;color:var(--muted2);white-space:nowrap}
+.queue-stats{display:flex;gap:12px}
+.qs-item{font-size:9px;color:var(--muted2);letter-spacing:.5px}
+.qs-item b{color:var(--text);font-weight:500}
+
+.flashcard-wrap{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.flashcard{background:var(--s2);border:1px solid var(--border2);border-radius:10px;overflow:hidden;
+  transition:opacity .16s,transform .16s}
+.flashcard.leaving{opacity:0;transform:scale(.96)}
+.fc-header{padding:14px 14px 10px;border-bottom:1px solid var(--border)}
+.fc-num{font-size:9px;color:var(--muted2);letter-spacing:.8px;margin-bottom:6px}
+.fc-desc{font-size:15px;font-weight:500;line-height:1.4;margin-bottom:4px}
+.fc-amount{font-size:22px;color:var(--accent);font-weight:500;margin-bottom:2px}
+.fc-sub{font-size:10px;color:var(--muted2)}
+.fc-meta{display:flex;flex-wrap:wrap;gap:5px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.fc-math{display:flex;border-bottom:1px solid var(--border)}
+.fc-math-cell{flex:1;padding:9px 6px;text-align:center;border-right:1px solid var(--border)}
+.fc-math-cell:last-child{border-right:none}
+.fc-math-lbl{font-size:8px;color:var(--muted);margin-bottom:3px}
+.fc-math-val{font-size:11px;color:#ccc}
+.fc-breakdown{padding:8px 14px 4px;border-bottom:1px solid var(--border)}
+.fc-bd-item{font-size:9px;color:var(--muted2);line-height:2}
+.fc-conf{padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.conf-bar-wrap{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+.conf-lbl{font-size:9px;color:var(--muted2);white-space:nowrap}
+.fc-actions{display:flex;gap:0}
+.fc-act{flex:1;padding:13px 6px;font-family:var(--font);font-size:10px;letter-spacing:.8px;
+  border:none;cursor:pointer;background:none;transition:.15s;border-right:1px solid var(--border)}
+.fc-act:last-child{border-right:none}
+.fc-act.approve{color:var(--green)}
+.fc-act.approve:active{background:rgba(76,175,80,.1)}
+.fc-act.edit{color:var(--yellow)}
+.fc-act.edit:active{background:rgba(245,200,66,.08)}
+.fc-act.reject{color:var(--red)}
+.fc-act.reject:active{background:rgba(224,85,85,.08)}
+
+.queue-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 20px;color:var(--muted);text-align:center}
+.queue-empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+.queue-empty-txt{font-size:11px;letter-spacing:.5px;margin-bottom:6px}
+.queue-empty-sub{font-size:10px;color:var(--muted);opacity:.7}
+
+/* ── LEDGER TAB ── */
+.ledger-header{padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.ledger-totals{display:flex;gap:6px;margin-bottom:0}
+
+/* ── EXPORT TAB ── */
+.export-summary{background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:2px 14px;margin-bottom:12px}
+.ex-row{display:flex;justify-content:space-between;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--border)}
+.ex-row:last-child{border-bottom:none}
+.ex-k{font-size:10px;color:var(--muted2)}
+.ex-v{font-size:11px}
+.sec-lbl{font-size:9px;letter-spacing:1px;color:var(--muted);margin:14px 0 7px}
+.instructions{background:rgba(245,166,35,.03);border:1px solid rgba(245,166,35,.12);
+  border-radius:6px;padding:12px;margin-top:12px}
+.instructions h4{font-size:9px;letter-spacing:1px;color:var(--accent);margin-bottom:8px}
+.instructions li{font-size:10px;color:var(--muted2);line-height:1.9;margin-left:14px}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:100;
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-sheet{width:100%;max-width:480px;background:#161616;
+  border-radius:16px 16px 0 0;padding:0 16px 32px;
+  transform:translateY(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  max-height:91vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-overlay.open .modal-sheet{transform:translateY(0)}
+.modal-handle{width:36px;height:4px;background:#2a2a2a;border-radius:2px;margin:13px auto 16px}
+.modal-title{font-size:10px;letter-spacing:1.5px;color:var(--accent);margin-bottom:16px}
+.modal-actions{display:flex;gap:8px;margin-top:18px}
+.btn-save{flex:2;background:var(--accent);color:#000;border:none;border-radius:6px;
+  padding:13px;font-family:var(--font);font-size:11px;letter-spacing:1px;cursor:pointer}
+.btn-save:active{filter:brightness(.85)}
+.btn-cancel{flex:1;background:var(--surface);color:var(--muted2);
+  border:1px solid var(--border);border-radius:6px;padding:13px;
+  font-family:var(--font);font-size:11px;cursor:pointer}
+.mpicker{display:flex;gap:8px;margin-top:6px}
+.mpick{flex:1;padding:10px;border:1px solid var(--border);border-radius:4px;
+  font-family:var(--font);font-size:10px;color:var(--muted2);background:var(--surface);
+  cursor:pointer;text-align:center;transition:.15s}
+.mpick.yes{border-color:var(--green);color:var(--green);background:rgba(76,175,80,.08)}
+.mpick.no{border-color:var(--muted2);color:var(--text);background:rgba(255,255,255,.04)}
+
+/* confirm */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.87);z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .15s}
+.confirm-overlay.open{opacity:1;pointer-events:all}
+.confirm-box{background:#1a1a1a;border:1px solid var(--border);border-radius:10px;
+  padding:22px 18px;max-width:300px;width:100%}
+.confirm-msg{font-size:12px;color:var(--text);line-height:1.6;margin-bottom:18px}
+.confirm-btns{display:flex;gap:8px}
+.cbtn{flex:1;padding:11px;border-radius:6px;font-family:var(--font);font-size:11px;
+  letter-spacing:.7px;cursor:pointer;border:none}
+.cbtn-cancel{background:var(--surface);color:var(--muted2);border:1px solid var(--border)}
+.cbtn-confirm{background:#2a1010;color:var(--red);border:1px solid rgba(224,85,85,.35)}
+.cbtn-confirm:active{background:#3a1a1a}
+
+/* toast */
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+  padding:9px 16px;border-radius:6px;font-size:11px;letter-spacing:.4px;z-index:300;
+  opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:90vw}
+.toast.ok{background:#0d1f0d;color:var(--green);border:1px solid rgba(76,175,80,.3)}
+.toast.err{background:#1f0d0d;color:var(--red);border:1px solid rgba(224,85,85,.3)}
+.toast.info{background:#0d1a2a;color:var(--r2);border:1px solid rgba(92,154,255,.3)}
+.toast.show{opacity:1}
+
+/* spinner */
+.spinner{display:inline-block;width:11px;height:11px;border:2px solid rgba(0,0,0,.3);
+  border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* empty state */
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty-icon{font-size:38px;margin-bottom:12px;opacity:.45}
+.empty-txt{font-size:10px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">OVEST <span>V2.3</span></div>
+    <div class="hdr-right">
+      <div class="ai-toggle" id="aiToggle">
+        <div class="ai-dot"></div>
+        <span class="ai-lbl" id="aiLbl">LOCAL</span>
+      </div>
+      <button class="key-btn" id="keyBtn" title="Claude API key">🔑</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" id="tpb">PARSE</button>
+    <button class="tab-btn" id="tqb">QUEUE<span class="tab-badge pending zero" id="qBadge">0</span></button>
+    <button class="tab-btn" id="tlb">LEDGER<span class="tab-badge zero" id="lBadge">0</span></button>
+    <button class="tab-btn" id="txb">EXPORT</button>
+  </nav>
+
+  <!-- ── PARSE TAB ── -->
+  <div class="tab-pane active" id="tpPane">
+    <div class="pane-scroll">
+      <textarea id="msgIn" placeholder="Paste WhatsApp message here...&#10;&#10;18/05/2026&#10;Truck 2.09&#10;Battery charger …… 3,000&#10;Transport …… 2,000"></textarea>
+      <div class="parse-actions">
+        <button class="btn btn-amber" id="parseBtn">PARSE + QUEUE</button>
+        <button class="btn btn-blue" id="parseReplaceBtn">REPLACE</button>
+      </div>
+      <div class="info-card" style="margin-top:14px">
+        <h4>HOW V2 WORKS</h4>
+        <p>Parsed entries go to the <b>QUEUE</b> for review.</p>
+        <p>Approve ✓ or Reject ✗ each entry — only approved entries hit the <b>LEDGER</b> and export.</p>
+        <p>High confidence (≥85%) entries are pre-approved automatically.</p>
+      </div>
+      <div class="info-card" style="margin-top:10px;border-color:rgba(245,166,35,.25)">
+        <h4 style="color:var(--accent)">P.S.</h4>
+        <p>Built this myself while running 3 businesses and prepping for exams. Just saying. 😎</p>
+        <p style="color:var(--muted2)">— who's the tech bro of the family now?</p>
+      </div>
+      <div class="info-card">
+        <h4>SUPPORTED FORMATS</h4>
+        <p><b>Dates:</b> <code>15/04/2026</code> · <code>18/4/26</code> · <code>April 14th</code></p>
+        <p><b>Trucks:</b> <code>Truck 2.09</code> · <code>Truck no: 3.13</code> · <code>Truck #1.18</code> · <code>*Truck no: 3.05*</code></p>
+        <p><b>Items:</b> <code>Part …… 10,000</code> · <code>Part__20,000</code> · <code>Gear 2 - 95,000</code></p>
+        <p><b>No margin:</b> transport · tout · lastma · fine · diesel · police · security · accident · road worthiness · hackney/stage carriage · permits · mid year/bypass</p>
+        <p><b>Flagged, not auto-decided:</b> petrol/fuel (always goes to review — margin call is yours)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REVIEW QUEUE TAB ── -->
+  <div class="tab-pane" id="tqPane">
+    <div class="queue-header">
+      <div class="queue-progress">
+        <div class="progress-bar"><div class="progress-fill" id="qProgress" style="width:0%"></div></div>
+        <span class="progress-lbl" id="qProgressLbl">0 / 0</span>
+      </div>
+      <div class="queue-stats">
+        <div class="qs-item">PENDING <b id="qsPending">0</b></div>
+        <div class="qs-item">APPROVED <b id="qsApproved" style="color:var(--green)">0</b></div>
+        <div class="qs-item">REJECTED <b id="qsRejected" style="color:var(--red)">0</b></div>
+        <div class="qs-item" style="margin-left:auto">
+          <button onclick="approveAll()" style="font-family:var(--font);font-size:8px;letter-spacing:.5px;
+            padding:3px 8px;border:1px solid rgba(76,175,80,.4);border-radius:3px;
+            background:rgba(76,175,80,.06);color:var(--green);cursor:pointer">APPROVE ALL</button>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-wrap" id="flashcardWrap"></div>
+  </div>
+
+  <!-- ── LEDGER TAB ── -->
+  <div class="tab-pane" id="tlPane">
+    <div class="ledger-header">
+      <div class="stats-row">
+        <div class="stat-card r1"><div class="stat-lbl">R1</div><div class="stat-val" id="sR1">₦0</div></div>
+        <div class="stat-card r2"><div class="stat-lbl">R2</div><div class="stat-val" id="sR2">₦0</div></div>
+        <div class="stat-card r3"><div class="stat-lbl">R3</div><div class="stat-val" id="sR3">₦0</div></div>
+      </div>
+      <div class="grand-card" style="margin-bottom:0;margin-top:8px">
+        <div>
+          <div class="grand-lbl">APPROVED TOTAL</div>
+          <div class="grand-sub" id="gSub">0 entries</div>
+        </div>
+        <div style="text-align:right">
+          <div class="grand-val" id="gTotal">₦0</div>
+          <div class="grand-wk" id="gWeek">Week —</div>
+        </div>
+      </div>
+      <div class="warn-banner" id="autoWarnBanner" style="display:none"></div>
+    </div>
+    <div class="pane-scroll" style="padding-top:12px">
+      <div class="region-filter" id="regionFilter">
+        <button class="rfilt active" data-f="ALL">ALL</button>
+        <button class="rfilt" data-f="1">R1</button>
+        <button class="rfilt" data-f="2">R2</button>
+        <button class="rfilt" data-f="3">R3</button>
+        <button class="rfilt" data-f="null">UNKNOWN</button>
+      </div>
+      <div id="eList"></div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-ghost" id="showRejBtn" style="font-size:9px;padding:10px">SHOW REJECTED</button>
+        <button class="btn btn-danger" id="clearBtn" style="font-size:9px;padding:10px">CLEAR ALL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EXPORT TAB ── -->
+  <div class="tab-pane" id="txPane">
+    <div class="pane-scroll">
+      <div class="export-summary" id="exSum"></div>
+      <div class="sec-lbl">WEEK SETTINGS</div>
+      <div class="form-group">
+        <label>WEEK NUMBER</label>
+        <input type="number" id="weekIn" min="1" max="53" placeholder="Auto">
+      </div>
+      <div class="sec-lbl">START S/N PER REGION</div>
+      <div class="sn-grid">
+        <div class="form-group"><label>R1 START</label><input type="number" id="snR1" value="1" min="1"></div>
+        <div class="form-group"><label>R2 START</label><input type="number" id="snR2" value="1" min="1"></div>
+        <div class="form-group"><label>R3 START</label><input type="number" id="snR3" value="1" min="1"></div>
+      </div>
+      <button class="btn btn-green" id="dlBtn">DOWNLOAD EXCEL (APPROVED ONLY)</button>
+      <div class="instructions">
+        <h4>SATURDAY WORKFLOW V2</h4>
+        <ol>
+          <li>Paste messages → PARSE + QUEUE</li>
+          <li>Go to QUEUE — blast through flashcards (approve/reject)</li>
+          <li>High confidence entries are pre-approved, skip them</li>
+          <li>Check LEDGER — only approved entries show here</li>
+          <li>Set week number → Download Excel</li>
+          <li>Clear all after confirming export</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="keyModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="color:var(--r2)">CLAUDE API KEY</div>
+    <div style="font-size:9px;color:var(--muted2);line-height:1.7;margin-bottom:12px">
+      Only needed for AI MODE (Claude-assisted parsing — smarter than the LOCAL regex parser on messy or
+      unusual formats). Your key is saved <b>only in this browser's local storage</b> — it is never written
+      into this file and never sent anywhere except straight to Anthropic's API from your device.<br><br>
+      Don't paste your key if you're about to hand this file to someone else (your brother, a client) — a
+      copy of this file carries no key with it. Each person enters their own.
+    </div>
+    <div class="form-group"><label>ANTHROPIC API KEY</label>
+      <input type="password" id="apiKeyIn" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="keyClear">CLEAR SAVED KEY</button>
+      <button class="btn-save" id="keySave">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENEWAL MODAL -->
+<div class="modal-overlay" id="renewalModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="color:var(--purple)">PAPER RENEWAL — SET PRICES</div>
+    <div style="font-size:10px;color:var(--muted2);margin-bottom:4px" id="renewalInfo"></div>
+    <div style="font-size:9px;color:rgba(200,168,255,.6);background:rgba(200,168,255,.04);
+      border:1px solid rgba(200,168,255,.12);border-radius:4px;padding:9px;margin-bottom:14px">
+      Enter cost per truck per paper type. Total updates live.
+    </div>
+    <div id="renewalItems"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;
+      padding:10px 0;border-top:1px solid var(--border);margin-top:4px">
+      <span style="font-size:9px;color:var(--muted2);letter-spacing:.7px">RUNNING TOTAL</span>
+      <span style="font-size:14px;color:var(--accent)" id="renewalRunning">₦0</span>
+    </div>
+    <div style="font-size:9px;color:var(--muted2);text-align:right;margin-bottom:14px" id="renewalTarget"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="renewalCancel">CANCEL</button>
+      <button class="btn-save" id="renewalConfirm">ADD TO QUEUE</button>
+    </div>
+  </div>
+</div>
+
+<!-- SKIP MODAL -->
+<div class="modal-overlay" id="skipModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="color:var(--yellow)">⚠ LINES NOT PARSED</div>
+    <div style="font-size:10px;color:var(--muted2);margin-bottom:12px;line-height:1.7" id="skipInfo"></div>
+    <div id="skipList" style="margin-bottom:14px"></div>
+    <div style="font-size:9px;color:var(--muted2);margin-bottom:14px;padding:9px;
+      background:rgba(245,200,66,.04);border:1px solid rgba(245,200,66,.12);border-radius:4px">
+      Fix these lines and re-paste, or add manually via edit after parsing.
+    </div>
+    <button class="btn-save" id="skipOk" style="width:100%">GOT IT — VIEW QUEUE</button>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">EDIT ENTRY</div>
+    <div class="form-group"><label>DESCRIPTION</label><input type="text" id="eDesc"></div>
+    <div class="form-group"><label>DATE</label><input type="date" id="eDate"></div>
+    <div class="form-group"><label>TRUCK NO</label><input type="text" id="eTruck" placeholder="e.g. 2.09"></div>
+    <div class="form-group"><label>REAL AMOUNT (₦ per unit)</label><input type="number" id="eReal"></div>
+    <div class="form-group"><label>QUANTITY</label><input type="number" id="eQty" min="1"></div>
+    <div class="form-group">
+      <label>MARGIN</label>
+      <div class="mpicker">
+        <div class="mpick yes" id="mpYes">YES — PARTS</div>
+        <div class="mpick" id="mpNo">NO — FEES</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modalCancel">CANCEL</button>
+      <button class="btn-save" id="modalSave">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="confirm-overlay" id="confirmBox">
+  <div class="confirm-box">
+    <div class="confirm-msg" id="confirmMsg">Are you sure?</div>
+    <div class="confirm-btns">
+      <button class="cbtn cbtn-cancel" id="confirmNo">CANCEL</button>
+      <button class="cbtn cbtn-confirm" id="confirmYes">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+var entries   = [];   // all entries: {id, status:'pending'|'approved'|'rejected', confidence, ...}
+var rawLog    = [];   // [{id, text, ts, entryIds[]}] — audit trail
+var corrections = []; // [{entryId, field, oldVal, newVal, ts}]
+var activeFilter = 'ALL';
+var showRejected = false;
+var aiMode   = false;
+var apiKey   = '';
+var editId   = null;
+var editHasMargin = true;
+var confirmCallback = null;
+var renewalData = null;
+
+// ═══════════════════════════════════════════════════════
+// PLATES  (DEMO DATA — fabricated for the public sanitized build)
+// ═══════════════════════════════════════════════════════
+// Each truck maps to an ARRAY of plates: [current/primary, ...older plates].
+// A couple of demo trucks below carry two plates to show the old→new plate
+// swap case (same truck slot, vehicle replaced) that the app supports.
+var PLATES = {
+  "1.01":["T-00101LA"],"1.02":["T-00102LA"],"1.03":["KJA-101YJ"],"1.04":["T-00104LA"],
+  "1.05":["LSD-101YJ","T-00099LA"],   // new, old
+  "2.01":["T-00201LA"],"2.02":["T-00202LA"],"2.03":["KJA-201YJ"],
+  "2.04":["FST-20YL"],
+  "2.05":["T-00205LA","T-00190LA"],   // new, old
+  "3.01":["T-00301LA"],"3.02":["LSD-301YJ"],"3.03":["T-00303LA"],"3.04":["KJA-301YJ"]
+};
+var PLATE_TO_TRUCK = {};
+(function(){
+  for(var t in PLATES){
+    PLATES[t].forEach(function(plate){
+      var p=plate.replace(/[-\s]/g,'').toUpperCase();
+      if(!PLATE_TO_TRUCK[p]) PLATE_TO_TRUCK[p]=t;
+    });
+  }
+})();
+function plateToTruck(plate){ return PLATE_TO_TRUCK[plate.replace(/[-\s]/g,'').toUpperCase()]||null; }
+
+// Permit/renewal-type messages often list trucks by PLATE NUMBER instead of
+// truck slot number. AI mode especially has no way to know Ovest's plate
+// assignments on its own, so it was leaving raw plate strings in truckNo —
+// which then fails getRegion() (expects "1.11" style) and shows as UNKNOWN
+// with the plate sitting where a truck number should be. This resolves any
+// recognized plate back to its real truck number automatically, wherever a
+// truck field gets set: AI-mode parses, and manual edits in the Edit modal.
+function resolveTruckField(raw){
+  if(!raw) return raw;
+  return String(raw).split(',').map(function(s){
+    var t=s.trim();
+    if(!t) return t;
+    if(/^\d+\.\d+$/.test(t)) return t; // already a truck number
+    return plateToTruck(t)||t; // resolve a plate to its truck; else leave as typed
+  }).filter(Boolean).join(', ');
+}
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function toDateStr(d,m,y){ return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function fmtDate(s){
+  if(!s) return '—';
+  var p=s.split('-').map(Number);
+  return p[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][p[1]-1];
+}
+function fmtN(n){ if(!n&&n!==0) return '₦0'; return '₦'+Math.round(n).toLocaleString(); }
+function uid(){ return String(Date.now())+String(Math.random()).slice(2,8); }
+function todayStr(){ var d=new Date(); return toDateStr(d.getDate(),d.getMonth()+1,d.getFullYear()); }
+function isoWeek(){
+  var d=new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate()+3-(d.getDay()+6)%7);
+  var w1=new Date(d.getFullYear(),0,4);
+  return 1+Math.round(((d-w1)/86400000-3+(w1.getDay()+6)%7)/7);
+}
+function getRegion(t){
+  if(!t) return null;
+  var p=parseInt(t.split(',')[0].trim().split('.')[0]);
+  return (p>=1&&p<=3)?p:null;
+}
+function getPlate(t){ // primary/current plate only — for the export column etc.
+  if(!t) return '';
+  var k=t.trim().toLowerCase();
+  for(var p in PLATES){ if(p.toLowerCase()===k) return PLATES[p][0]; }
+  return '';
+}
+function getAllPlates(t){ // full list incl. any older/retired plate on the same truck slot
+  if(!t) return [];
+  var k=t.trim().toLowerCase();
+  for(var p in PLATES){ if(p.toLowerCase()===k) return PLATES[p]; }
+  return [];
+}
+function calcEntry(e){
+  var real=Number(e.real)||0, qty=Number(e.quantity)||1;
+  var margin=e.hasMargin?Math.round(real*0.85):0;
+  var cost=real+margin;
+  return Object.assign({},e,{margin:margin,cost:cost,total:cost*qty});
+}
+function escH(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// Plate tag(s) for the queue/ledger cards — shows the current plate, and if that
+// truck slot had an older plate on record (Region 2 old→new swaps), a second
+// "was <plate>" tag so Didi can tell exactly which physical vehicle without
+// having to guess from the truck slot number alone.
+function plateTagHTML(truckNo){
+  if(!truckNo) return '';
+  var out='';
+  truckNo.split(',').forEach(function(raw){
+    var t=raw.trim(); if(!t) return;
+    var plates=getAllPlates(t);
+    if(!plates.length) return;
+    out+='<span class="tag plate">'+escH(plates[0])+'</span>';
+    if(plates.length>1) out+='<span class="tag plate-old">was '+escH(plates[1])+'</span>';
+  });
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFIDENCE ENGINE
+// ═══════════════════════════════════════════════════════
+function scoreEntry(e){
+  var score = 0;
+  var reasons = [];
+
+  // Truck number (30pts)
+  if(e.truckNo && /^\d+\.\d+/.test(e.truckNo.trim())){
+    score += 30;
+  } else {
+    reasons.push('no truck');
+  }
+
+  // Valid date — not today's fallback (25pts)
+  var today = todayStr();
+  if(e.date && e.date !== today){
+    score += 25;
+  } else if(e.date === today){
+    score += 10; // gave something but might be wrong
+    reasons.push('date may be fallback');
+  } else {
+    reasons.push('no date');
+  }
+
+  // Amount (20pts)
+  if(e.real >= 1000){
+    score += 20;
+  } else if(e.real > 0){
+    score += 10;
+    reasons.push('low amount');
+  } else {
+    reasons.push('no amount');
+  }
+
+  // Description quality (15pts)
+  if(e.description && e.description.length > 5){
+    score += 15;
+  } else {
+    reasons.push('short desc');
+  }
+
+  // Region resolved (10pts)
+  if(e.region){
+    score += 10;
+  } else {
+    reasons.push('unknown region');
+  }
+
+  // Ambiguous margin category (fuel/petrol) — always send to review,
+  // regardless of how clean everything else parsed. See AMBIGUOUS_MARGIN_RE.
+  if(AMBIGUOUS_MARGIN_RE.test(e.description||'')){
+    score = Math.min(score, 70);
+    reasons.push('fuel/margin — confirm');
+  }
+
+  // Possible non-repair item (staff loan/advance) — may not belong on the invoice
+  // at all. Force it well below auto-approve so a human decides, don't guess.
+  if(SUSPICIOUS_NONREPAIR_RE.test(e.description||'')){
+    score = Math.min(score, 40);
+    reasons.push('may not be a repair cost — confirm');
+  }
+
+  return { score: Math.min(score, 100), reasons: reasons };
+}
+
+function confidenceClass(score){
+  if(score >= 85) return 'conf-hi';
+  if(score >= 60) return 'conf-mid';
+  return 'conf-lo';
+}
+
+function confidenceLabel(score){
+  if(score >= 85) return score+'% AUTO';
+  if(score >= 60) return score+'% REVIEW';
+  return score+'% FLAG';
+}
+
+// ═══════════════════════════════════════════════════════
+// PERSIST
+// ═══════════════════════════════════════════════════════
+function save(){
+  try{
+    localStorage.setItem('ovestV2Entries', JSON.stringify(entries));
+    localStorage.setItem('ovestV2RawLog', JSON.stringify(rawLog));
+    localStorage.setItem('ovestV2Corrections', JSON.stringify(corrections));
+  } catch(e){}
+}
+function load(){
+  try{
+    var e=localStorage.getItem('ovestV2Entries'); if(e) entries=JSON.parse(e);
+    var r=localStorage.getItem('ovestV2RawLog'); if(r) rawLog=JSON.parse(r);
+    var c=localStorage.getItem('ovestV2Corrections'); if(c) corrections=JSON.parse(c);
+  } catch(e){ entries=[]; rawLog=[]; corrections=[]; }
+  try{
+    var k=localStorage.getItem('ovestV2ApiKey'); if(k) apiKey=k;
+  } catch(e){ apiKey=''; }
+}
+// API key lives in its own storage slot, separate from entries/rawLog/corrections,
+// so it never gets swept up if those are ever exported, logged, or cleared together.
+function saveKey(k){
+  apiKey=k||'';
+  try{ if(apiKey) localStorage.setItem('ovestV2ApiKey',apiKey); else localStorage.removeItem('ovestV2ApiKey'); }catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════
+// PARSE ENGINE (preserved from V1 — all formats supported)
+// ═══════════════════════════════════════════════════════
+var NO_MARGIN_RE=/\b(transport|transportation|logistics|tout|settlement|lastma|road\s*safety|road\s*worthy|road\s*worthiness|vio|police|fine|fines|diesel|parking|task\s*force|government|local\s*govt|security|accident|hackney|stage\s*carriage|operator\s*permit|rtsss|mid\s*year|bypass|vehicle\s*licen|insurance)\b/i;
+// Fuel is a real judgment call (Didi's own week-32 review flagged it) — never silently
+// decide it either way. AMBIGUOUS_MARGIN_RE just forces the entry into review (see scoreEntry);
+// it does NOT change hasMargin.
+var AMBIGUOUS_MARGIN_RE=/\b(petrol|fuel|gasoline)\b/i;
+// Week 32's raw log had "Advance loan by [employee] — 30,000" sitting right in the middle
+// of a truck's repair items. Didi's own manual review excluded it entirely (a personal
+// staff loan, not a truck expense) — but nothing in the parser knew that, so it got
+// folded into the truck's line, billed at 85% margin, and auto-approved at 100%
+// confidence with zero human eyes on it. This can't be auto-decided (unlike fuel it
+// shouldn't just get a margin flag — it might not belong on the invoice at all), so
+// force it to the bottom of the confidence range so it always lands in the Queue
+// with an explicit reason, never silently in the Ledger.
+var SUSPICIOUS_NONREPAIR_RE=/\b(advance\s+loan|loan\s+(?:to|by|from)|salary\s+advance|personal\s+loan)\b/i;
+var SKIP_RE=/^(total|balance|grand\s*total|sub.?total|amount\s*due|vat|tax|outstanding|upkeep)\b/i;
+var OVERTIME_RE=/^(over\s*time|overtime|taiwo|moshood|mr\s+\w+\s+overtime|o\/t)\b/i;
+var SECTION_HDR_RE=/^(part\s+from|over\s*time|section|note|remark)/i;
+var MONTH_MAP={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+
+function tryDate(line){
+  var m=line.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if(m){ var y=parseInt(m[3]); if(y<100)y+=2000; return toDateStr(parseInt(m[1]),parseInt(m[2]),y); }
+  m=line.match(/([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?/i);
+  if(m){ var mn=MONTH_MAP[m[1].toLowerCase()]; if(mn) return toDateStr(parseInt(m[2]),mn,2026); }
+  // "Day Month" order too — e.g. "3rd July", "5 August". Week 32's raw log had exactly
+  // this pattern go unrecognized (silently kept the previous date) because only
+  // "Month Day" order was handled above. Anchored to line start so it doesn't fire
+  // mid-line on unrelated digit+word pairs.
+  m=line.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\b/i);
+  if(m){ var mn2=MONTH_MAP[m[2].toLowerCase()]; if(mn2) return toDateStr(parseInt(m[1]),mn2,2026); }
+  return null;
+}
+
+function normalizeLine(raw){
+  var s=raw.trim();
+  s=s.replace(/\*/g,'');
+  s=s.replace(/^[°•‣\u00b0\u2022\u200f\u200e]+\s*/,'');
+  s=s.replace(/^(\d+\.\s+)/,'');
+  s=s.replace(/^Truck\s*#/i,'Truck ');
+  s=s.replace(/#\s*(\d)/g,'$1');
+  s=s.replace(/(\d),\s+(\d{3})\b/g,'$1$2');
+  s=s.replace(/\b(\d{1,3}) (\d{3})\b/g,'$1$2');
+  return s;
+}
+
+function parseTruckLine(norm){
+  var m=norm.match(/^(?:[\w\s\-]+?\s)?Truck\s*(?:no\.?\s*)?[:\s]*(\d+)[.\s]\s*(\d+)\s*(.*)?$/i);
+  if(!m) return null;
+  var truckNo=m[1]+'.'+m[2].padStart(2,'0');
+  var tail=(m[3]||'').trim();
+  var extraTrucks=[];
+  var tailClean=tail;
+  var extraMatches=tail.match(/\b(\d+)[.,\s]+(\d{2})\b/g);
+  if(extraMatches){
+    extraMatches.forEach(function(em){ var ep=em.match(/(\d+)[.,\s]+(\d{2})/); if(ep) extraTrucks.push(ep[1]+'.'+ep[2]); });
+    tailClean=tail.replace(/\b\d+[.,\s]+\d{2}\b/g,'').replace(/\b(and|,|&)\b/g,'').trim();
+  }
+  var rest=tailClean.replace(/^[,:\s()]+/,'').trim();
+  rest=rest.replace(/^(new\s*truck|new|rescue|ateco|atego|outside\s*dc|alternator)[\s,]*/i,'').trim();
+  return {truckNo:truckNo, extraTrucks:extraTrucks, rest:rest};
+}
+
+function extractItem(line){
+  if(SKIP_RE.test(line.trim())) return null;
+  var norm=line.replace(/\u2026/g,'...').replace(/\.\s+\.\s*\./g,'...').replace(/\s+/g,' ').trim();
+  var s=norm
+    .replace(/([a-zA-Z0-9)\s])\s*_+\s*(?=[\d*])/g,'$1|')
+    .replace(/([a-zA-Z0-9)\s])\s*\.{2,}(?:\s*\.)*\s*(?=[\d*])/g,'$1|')
+    .replace(/([a-zA-Z0-9)\s]),?\s*\.{2,}(?:\s*\.)*\s*(?=[\d*])/g,'$1|')
+    .replace(/([a-zA-Z0-9)\s])\s+-\s+(?=[\d*])/g,'$1|');
+  var parts=s.split('|');
+  if(parts.length>=2){
+    var descPart=parts.slice(0,-1).join(' ').trim().replace(/[,\s\-]+$/,'').trim();
+    descPart=descPart.replace(/\s+[\d,]{4,}(\s|$)/g,' ').replace(/\s+/g,' ').replace(/[_\-]+$/,'').trim();
+    var amtRaw=parts[parts.length-1].replace(/\*/g,'').trim();
+    var amt=parseInt(amtRaw.replace(/,/g,'').replace(/\s/g,''));
+    if(descPart&&amt>=100&&!SKIP_RE.test(descPart)){
+      var qm=descPart.match(/\((\d+)\)\s*$/); var qty=1;
+      if(qm){qty=parseInt(qm[1]);descPart=descPart.replace(/\(\d+\)\s*$/,'').trim();}
+      return {desc:descPart,amt:amt,qty:qty};
+    }
+  }
+  var m=norm.match(/^(.+?)\s+([\d,]{4,})\*?\s*$/);
+  if(m){
+    var desc=m[1].trim().replace(/[,\s\-_]+$/,'').trim().replace(/\*/g,'');
+    var amt=parseInt(m[2].replace(/,/g,''));
+    if(desc&&amt>=1000&&!SKIP_RE.test(desc)){
+      var qm=desc.match(/\((\d+)\)\s*$/); var qty=1;
+      if(qm){qty=parseInt(qm[1]);desc=desc.replace(/\(\d+\)\s*$/,'').trim();}
+      return {desc:desc,amt:amt,qty:qty};
+    }
+  }
+  m=norm.match(/^(.+?),\s*([\d,]+)\s*$/);
+  if(m){
+    var desc=m[1].trim().replace(/[_\-]+$/,'').trim();
+    var amt=parseInt(m[2].replace(/,/g,''));
+    if(desc&&amt>=1000&&!SKIP_RE.test(desc)){
+      var qm=desc.match(/\((\d+)\)\s*$/); var qty=1;
+      if(qm){qty=parseInt(qm[1]);desc=desc.replace(/\(\d+\)\s*$/,'').trim();}
+      return {desc:desc,amt:amt,qty:qty};
+    }
+  }
+  return null;
+}
+
+function smartDesc(descs){
+  var TR=/^(transport|transportation|logistics|delivery|courier)\b/i;
+  var parts=descs.filter(function(d){return !TR.test(d)&&!OVERTIME_RE.test(d);});
+  var display=parts.length?parts:descs;
+  var clean=display.map(function(d){ return d.replace(/\s*\(\d+\)\s*/g,' ').replace(/\s+/g,' ').trim(); });
+  var fmt=clean.map(function(d,i){ return i===0?d.charAt(0).toUpperCase()+d.slice(1):d.toLowerCase(); });
+  if(fmt.length===1) return fmt[0];
+  if(fmt.length===2) return fmt[0]+' & '+fmt[1];
+  if(fmt.length===3) return fmt[0]+', '+fmt[1]+' & '+fmt[2];
+  return fmt[0]+', '+fmt[1]+' & '+(fmt.length-2)+' more';
+}
+
+var PAPER_KEYWORDS=/\b(road\s*worthy|road\s*worthiness|vehicle\s*licen|heavy\s*duty|proof\s*of\s*ownership|stage\s*carriage|hackney|permit|insurance|renewal|particulars|papers?)\b/i;
+var TRUCK_LINE_RE=/^Truck\s+(\d+\.\d+)\s*$/i;
+
+function looksLikeRenewal(text){
+  var lines=text.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+  var hasHeader=lines.some(function(l){ return PAPER_KEYWORDS.test(l)&&!/\d{4,}/.test(l); });
+  var hasTruckList=lines.some(function(l){ return TRUCK_LINE_RE.test(l); });
+  if(!hasHeader||!hasTruckList) return false;
+  // Guard against misrouting a full week's mixed dump into the renewal flow just
+  // because it ALSO contains one permit/road-worthiness section somewhere — week 32's
+  // raw log did, right at the end, and without this check the whole 300+ line repair
+  // log would get swallowed into "renewal mode" and silently never reach the Queue.
+  // Only treat this as a dedicated renewal-only paste if real repair line-items are
+  // a small minority of the document.
+  var itemBlocks=localParse(text).blocks.filter(function(b){return b.items.length>0;});
+  return itemBlocks.length<=2;
+}
+
+function parseRenewal(text){
+  var lines=text.split('\n').map(function(l){return l.trim();}).filter(Boolean);
+  var curDate=todayStr(), groups=[], curGroup=null, grandTotal=0, unrecognized=[];
+  for(var i=0;i<lines.length;i++){
+    var raw=lines[i], norm=normalizeLine(raw);
+    var d=tryDate(norm); if(d){curDate=d;continue;}
+    var tm=norm.match(/^total\s*[:\-]?\s*#?([\d,\s]+)/i);
+    if(tm){grandTotal=parseInt(tm[1].replace(/[\s,]/g,''));continue;}
+    var trm=norm.match(/^Truck\s+(\d+)[.\s](\d+)\s*$/i);
+    if(trm){if(curGroup)curGroup.trucks.push(trm[1]+'.'+trm[2].padStart(2,'0'));else unrecognized.push(raw);continue;}
+    var pm=norm.match(/^([A-Z]{1,4}[-]?\d+[A-Z]{0,4})\s*$/i);
+    if(pm){var tno=plateToTruck(pm[1].trim());if(tno){if(curGroup)curGroup.trucks.push(tno);}else unrecognized.push(raw);continue;}
+    if(PAPER_KEYWORDS.test(norm)&&!/\d{4,}/.test(norm)){curGroup={label:norm,trucks:[],date:curDate};groups.push(curGroup);continue;}
+    if(!/\d/.test(norm)&&norm.length>2&&norm.length<50&&!SKIP_RE.test(norm)){curGroup={label:norm,trucks:[],date:curDate};groups.push(curGroup);continue;}
+    if(norm.length>2) unrecognized.push(raw);
+  }
+  return {groups:groups.filter(function(g){return g.trucks.length>0;}), grandTotal:grandTotal, date:curDate, unrecognized:unrecognized};
+}
+
+function renewalToEntries(groups, prices, curDate){
+  var out=[];
+  groups.forEach(function(g){
+    if(!g.trucks.length) return;
+    var unitCost=prices[g.label]||0;
+    var e=calcEntry({id:uid(),date:curDate,description:g.label,quantity:g.trucks.length,
+      truckNo:g.trucks.join(', '),region:getRegion(g.trucks[0]),real:unitCost,hasMargin:false,
+      breakdown:g.trucks.map(function(t){return t+(getPlate(t)?' ('+getPlate(t)+')':'');})});
+    var conf=scoreEntry(e);
+    e.confidence=conf.score; e.confReasons=conf.reasons;
+    e.status=conf.score>=85?'approved':'pending';
+    e.autoApproved=e.status==='approved';
+    out.push(e);
+  });
+  return out;
+}
+
+// Forwarded WhatsApp blocks get re-sent verbatim sometimes (week 32's "PARTS FROM
+// VITAL" and "Rewire workmanship July" blocks each showed up twice, and got caught
+// only because Didi read the whole thing by hand). Strip exact-duplicate paragraphs
+// before parsing so double-counting doesn't depend on a human catching it every time.
+function stripDuplicateBlocks(text){
+  var chunks=text.split(/\n\s*\n/);
+  var seen={}, kept=[], duplicates=[];
+  chunks.forEach(function(c){
+    // Drop WhatsApp "[10:01 AM, 8/6/2026] Name:" style prefixes before comparing,
+    // so the same content re-sent at a different time/by a different forward still matches.
+    var norm=c.replace(/\[[^\]]{4,40}\]\s*[^:\n]{0,30}:/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+    if(norm.length<25){ kept.push(c); return; } // too short to safely judge as a duplicate
+    if(seen[norm]){ duplicates.push(c.trim()); return; }
+    seen[norm]=true;
+    kept.push(c);
+  });
+  return {text:kept.join('\n\n'), duplicates:duplicates};
+}
+
+function localParse(text){
+  var lines=text.split('\n');
+  var curDate=todayStr(), blocks=[], orphans=[], unrecognized=[], lastTruckBlock=null, inGeneral=false;
+  for(var i=0;i<lines.length;i++){
+    var raw=lines[i], line=normalizeLine(raw);
+    if(!line) continue;
+    var d=tryDate(line); if(d){curDate=d;lastTruckBlock=null;continue;}
+    if(SKIP_RE.test(line)) continue;
+    if(/^(general|dc\d*\.?\s*$|batteries?\s*$)/i.test(line)&&!extractItem(line)){inGeneral=true;lastTruckBlock=null;continue;}
+    if(SECTION_HDR_RE.test(line)&&!extractItem(line)){lastTruckBlock=null;inGeneral=false;continue;}
+    var truck=parseTruckLine(line);
+    if(truck){
+      inGeneral=false;
+      if(truck.extraTrucks&&truck.extraTrucks.length>0&&!extractItem(truck.rest)){
+        var allTrucks=[truck.truckNo].concat(truck.extraTrucks);
+        var multiBlocks=allTrucks.map(function(t){var b={date:curDate,truckNo:t,items:[]};blocks.push(b);return b;});
+        lastTruckBlock={date:curDate,truckNo:truck.truckNo,items:[],_siblings:multiBlocks};
+        blocks[blocks.length-allTrucks.length]=lastTruckBlock;
+        continue;
+      }
+      var battM=truck.rest.match(/^(\d+)\)\s+([\d,]+)\s*$/);
+      if(battM){var bi={desc:'Battery',amt:parseInt(battM[2].replace(/,/g,'')),qty:parseInt(battM[1])};var blk={date:curDate,truckNo:truck.truckNo,items:[bi]};blocks.push(blk);lastTruckBlock=blk;continue;}
+      if(!truck.rest){lastTruckBlock={date:curDate,truckNo:truck.truckNo,items:[]};blocks.push(lastTruckBlock);}
+      else{var item=extractItem(truck.rest);
+        if(item){var blk={date:curDate,truckNo:truck.truckNo,items:[item]};blocks.push(blk);lastTruckBlock=blk;}
+        else{lastTruckBlock={date:curDate,truckNo:truck.truckNo,items:[]};blocks.push(lastTruckBlock);
+          if(truck.rest.length>2)unrecognized.push(raw.trim());}}
+      continue;
+    }
+    var item=extractItem(line);
+    if(item){
+      var isOvertime=OVERTIME_RE.test(item.desc), hasBullet=/^[°•‣\u00b0\u2022]/.test(raw.trim());
+      if(hasBullet||!lastTruckBlock||inGeneral){orphans.push({item:item,date:curDate});}
+      else if(lastTruckBlock._siblings){lastTruckBlock._siblings.forEach(function(b){b.items.push(Object.assign({},item));});}
+      else{lastTruckBlock.items.push(item);}
+    } else {
+      if(line.length>3&&/\d/.test(line)&&!SECTION_HDR_RE.test(line)) unrecognized.push(raw.trim());
+    }
+  }
+  orphans.forEach(function(o){blocks.push({date:o.date,truckNo:null,items:[o.item]});});
+  return {blocks:blocks,unrecognized:unrecognized};
+}
+
+function groupParsed(parsed){
+  var blocks=Array.isArray(parsed)?parsed:parsed.blocks;
+  var unrecognized=Array.isArray(parsed)?[]:(parsed.unrecognized||[]);
+  var out=[];
+  for(var i=0;i<blocks.length;i++){
+    var blk=blocks[i]; if(!blk.items.length) continue;
+    var partsT=[], fees=[];
+    for(var j=0;j<blk.items.length;j++){
+      var it=blk.items[j];
+      if(NO_MARGIN_RE.test(it.desc)&&!/^(transport|transportation|logistics)\b/i.test(it.desc)){fees.push(it);}
+      else{partsT.push(it);}
+    }
+    if(partsT.length){
+      var realSum=0,bd=[],descArr=[];
+      for(var k=0;k<partsT.length;k++){var it=partsT[k];realSum+=Math.round(it.amt/it.qty)*it.qty;bd.push(it.desc+' — ₦'+it.amt.toLocaleString());descArr.push(it.desc);}
+      out.push(calcEntry({id:uid(),date:blk.date,description:smartDesc(descArr),quantity:1,
+        truckNo:blk.truckNo,region:getRegion(blk.truckNo),real:realSum,hasMargin:true,breakdown:bd}));
+    }
+    for(var f=0;f<fees.length;f++){
+      var fi=fees[f];
+      out.push(calcEntry({id:uid(),date:blk.date,description:fi.desc.charAt(0).toUpperCase()+fi.desc.slice(1),
+        quantity:fi.qty,truckNo:blk.truckNo,region:getRegion(blk.truckNo),
+        real:Math.round(fi.amt/fi.qty),hasMargin:false,breakdown:[fi.desc+' — ₦'+fi.amt.toLocaleString()]}));
+    }
+  }
+  // merge cross-truck
+  var merged=mergeCross(out);
+  // score and set status
+  merged.forEach(function(e){
+    var conf=scoreEntry(e);
+    e.confidence=conf.score;
+    e.confReasons=conf.reasons;
+    e.status=conf.score>=85?'approved':'pending';
+    e.autoApproved=e.status==='approved';
+  });
+  return {entries:merged, unrecognized:unrecognized};
+}
+
+function mergeCross(list){
+  var out=[],used={};
+  for(var i=0;i<list.length;i++){
+    if(used[i]) continue;
+    var a=list[i],group=[a];
+    for(var j=i+1;j<list.length;j++){
+      if(used[j]) continue;
+      var b=list[j];
+      if(a.date===b.date&&a.description===b.description&&a.real===b.real&&a.hasMargin===b.hasMargin){group.push(b);used[j]=true;}
+    }
+    if(group.length>1){
+      var trucks=group.map(function(g){return g.truckNo;}).join(', ');
+      out.push(calcEntry(Object.assign({},a,{truckNo:trucks,quantity:group.length,
+        breakdown:group.map(function(g){return 'Truck '+g.truckNo+' — ₦'+g.real.toLocaleString();})})));
+    } else { out.push(a); }
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+var toastTimer=null;
+function toast(msg,type){
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+(type||'ok'); el.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove('show');},2800);
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFIRM
+// ═══════════════════════════════════════════════════════
+function showConfirm(msg,cb){
+  document.getElementById('confirmMsg').textContent=msg;
+  confirmCallback=cb;
+  document.getElementById('confirmBox').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(t){
+  ['p','q','l','x'].forEach(function(n){
+    document.getElementById('t'+n+'b').classList.toggle('active',n===t);
+    document.getElementById('t'+n+'Pane').classList.toggle('active',n===t);
+  });
+  if(t==='q') renderQueue();
+  if(t==='l') renderLedger();
+  if(t==='x') renderExport();
+}
+
+// ═══════════════════════════════════════════════════════
+// BADGES
+// ═══════════════════════════════════════════════════════
+function updateBadges(){
+  var pending=entries.filter(function(e){return e.status==='pending';}).length;
+  var approved=entries.filter(function(e){return e.status==='approved';}).length;
+  var qb=document.getElementById('qBadge'), lb=document.getElementById('lBadge');
+  qb.textContent=pending; qb.className='tab-badge pending'+(pending===0?' zero':'');
+  lb.textContent=approved; lb.className='tab-badge'+(approved===0?' zero':'');
+}
+
+// ═══════════════════════════════════════════════════════
+// REVIEW QUEUE
+// ═══════════════════════════════════════════════════════
+function renderQueue(){
+  var total=entries.length;
+  var pending=entries.filter(function(e){return e.status==='pending';});
+  var approved=entries.filter(function(e){return e.status==='approved';}).length;
+  var rejected=entries.filter(function(e){return e.status==='rejected';}).length;
+  var reviewed=approved+rejected;
+
+  document.getElementById('qsPending').textContent=pending.length;
+  document.getElementById('qsApproved').textContent=approved;
+  document.getElementById('qsRejected').textContent=rejected;
+  var pct=total>0?Math.round(reviewed/total*100):0;
+  document.getElementById('qProgress').style.width=pct+'%';
+  document.getElementById('qProgressLbl').textContent=reviewed+' / '+total+' reviewed';
+
+  var wrap=document.getElementById('flashcardWrap');
+  if(!pending.length){
+    wrap.innerHTML='<div class="queue-empty">'
+      +'<div class="queue-empty-icon">'+(total>0?'✓':'📋')+'</div>'
+      +'<div class="queue-empty-txt">'+(total>0?'ALL REVIEWED':'NO ENTRIES YET')+'</div>'
+      +'<div class="queue-empty-sub">'+(total>0?approved+' approved · '+rejected+' rejected':'Parse messages to start')+'</div>'
+      +'</div>';
+    return;
+  }
+
+  wrap.innerHTML=pending.map(function(e,idx){
+    var conf=e.confidence||0;
+    var cc=confidenceClass(conf);
+    var cl=confidenceLabel(conf);
+    var rClass=e.region?'r'+e.region:'';
+    var rLabel=e.region?'R'+e.region:'UNKNOWN';
+    var bd=(e.breakdown||[]).map(function(b){return '<div class="fc-bd-item">→ '+escH(b)+'</div>';}).join('');
+    var confColor=conf>=85?'var(--green)':conf>=60?'var(--yellow)':'var(--red)';
+
+    return '<div class="flashcard" data-id="'+e.id+'">'
+      +'<div class="fc-header">'
+        +'<div class="fc-num">'+rLabel+' · '+(e.truckNo||'NO TRUCK')+' · '+fmtDate(e.date)+'</div>'
+        +'<div class="fc-desc">'+escH(e.description)+'</div>'
+        +'<div class="fc-amount">'+fmtN(e.total)+'</div>'
+        +'<div class="fc-sub">'+fmtN(e.real)+' real'+(e.hasMargin?' + '+fmtN(e.margin)+' margin':'  no margin')+(e.quantity>1?' × '+e.quantity:'')+'</div>'
+      +'</div>'
+      +'<div class="fc-meta">'
+        +'<span class="tag dt">'+fmtDate(e.date)+'</span>'
+        +'<span class="tag '+rClass+'">'+rLabel+'</span>'
+        +'<span class="tag truck">'+escH(e.truckNo||'—')+'</span>'
+        +plateTagHTML(e.truckNo)
+        +(e.quantity>1?'<span class="tag qty">×'+e.quantity+'</span>':'')
+        +'<span class="tag '+cc+'">'+cl+'</span>'
+        +(e.hasMargin?'<span class="tag mon">85% MARGIN</span>':'<span class="tag moff">NO MARGIN</span>')
+      +'</div>'
+      +(bd?'<div class="fc-breakdown">'+bd+'</div>':'')
+      +'<div class="fc-conf">'
+        +'<span class="conf-lbl" style="color:'+confColor+'">'+conf+'%</span>'
+        +'<div class="conf-bar-wrap"><div class="conf-bar-fill" style="width:'+conf+'%;background:'+confColor+'"></div></div>'
+        +(e.confReasons&&e.confReasons.length?'<span class="conf-lbl" style="color:var(--muted)">'+e.confReasons.join(' · ')+'</span>':'')
+      +'</div>'
+      +'<div class="fc-actions">'
+        +'<button class="fc-act approve" data-action="approve" data-id="'+e.id+'">✓ APPROVE</button>'
+        +'<button class="fc-act edit" data-action="edit" data-id="'+e.id+'">✎ EDIT</button>'
+        +'<button class="fc-act reject" data-action="reject" data-id="'+e.id+'">✗ REJECT</button>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function setStatus(id, status){
+  var idx=entries.findIndex(function(e){return e.id===id;});
+  if(idx<0) return;
+  entries[idx].status=status;
+  save();
+  updateBadges();
+  removeCardFromQueue(id);
+  if(status==='approved') toast('✓ Approved','ok');
+  if(status==='rejected') toast('✗ Rejected','err');
+}
+
+// Approving/rejecting used to call renderQueue(), which rebuilds EVERY pending
+// flashcard's HTML from scratch on every single tap — with a full queue of
+// entries that's real, visible jank on an actual phone (reported as the Queue
+// tab "freezing" and swallowing taps). Now only the one card that changed is
+// removed from the DOM; every other card, and its scroll position, is untouched.
+function removeCardFromQueue(id){
+  var pending=entries.filter(function(e){return e.status==='pending';});
+  var approved=entries.filter(function(e){return e.status==='approved';}).length;
+  var rejected=entries.filter(function(e){return e.status==='rejected';}).length;
+  var total=entries.length, reviewed=approved+rejected;
+
+  document.getElementById('qsPending').textContent=pending.length;
+  document.getElementById('qsApproved').textContent=approved;
+  document.getElementById('qsRejected').textContent=rejected;
+  var pct=total>0?Math.round(reviewed/total*100):0;
+  document.getElementById('qProgress').style.width=pct+'%';
+  document.getElementById('qProgressLbl').textContent=reviewed+' / '+total+' reviewed';
+
+  if(!pending.length){ renderQueue(); return; } // empty state needs a real render
+
+  var card=document.querySelector('.flashcard[data-id="'+id+'"]');
+  if(card){
+    card.classList.add('leaving');
+    setTimeout(function(){ if(card&&card.parentNode) card.remove(); },160);
+  }
+}
+
+function approveAll(){
+  entries.forEach(function(e){ if(e.status==='pending') e.status='approved'; });
+  save(); updateBadges(); renderQueue();
+  toast('All entries approved','ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// LEDGER
+// ═══════════════════════════════════════════════════════
+function getApproved(){
+  return entries.filter(function(e){
+    if(showRejected) return e.status==='rejected';
+    return e.status==='approved';
+  });
+}
+
+function getFiltered(){
+  var base=getApproved();
+  if(activeFilter==='ALL') return base;
+  if(activeFilter==='null') return base.filter(function(e){return !e.region;});
+  return base.filter(function(e){return String(e.region)===activeFilter;});
+}
+
+function renderLedger(){
+  // Stats
+  var approved=entries.filter(function(e){return e.status==='approved';});
+  var r1=0,r2=0,r3=0,grand=0;
+  approved.forEach(function(e){ grand+=e.total; if(e.region===1)r1+=e.total; else if(e.region===2)r2+=e.total; else if(e.region===3)r3+=e.total; });
+  document.getElementById('sR1').textContent=fmtN(r1);
+  document.getElementById('sR2').textContent=fmtN(r2);
+  document.getElementById('sR3').textContent=fmtN(r3);
+  document.getElementById('gTotal').textContent=fmtN(grand);
+  document.getElementById('gSub').textContent=approved.length+' approved entries';
+  var wk=document.getElementById('weekIn')&&document.getElementById('weekIn').value||isoWeek();
+  document.getElementById('gWeek').textContent='Week '+wk;
+  document.getElementById('eCount')&&(document.getElementById('eCount').textContent=entries.length);
+
+  // Entries that scored ≥85% and skipped the QUEUE entirely never got human eyes on
+  // them — the confidence score only checks formatting (truck/date/amount present),
+  // not whether the extraction is actually correct. Flag that plainly rather than
+  // let a clean-looking auto-approve quietly stand in for a real review.
+  var autoCount=approved.filter(function(e){return e.autoApproved;}).length;
+  var banner=document.getElementById('autoWarnBanner');
+  if(autoCount>0){
+    banner.style.display='block';
+    banner.textContent='⚠ '+autoCount+' of '+approved.length+' approved entries were auto-approved (≥85% confidence) and never manually reviewed — tap one below to check it.';
+  } else {
+    banner.style.display='none';
+  }
+
+  var list=document.getElementById('eList');
+  var filtered=getFiltered();
+
+  document.getElementById('showRejBtn').textContent=showRejected?'SHOW APPROVED':'SHOW REJECTED';
+
+  if(!filtered.length){
+    list.innerHTML='<div class="empty"><div class="empty-icon">'+(showRejected?'✗':'✓')+'</div>'
+      +'<div class="empty-txt">NO '+(showRejected?'REJECTED':'APPROVED')+' ENTRIES'+(activeFilter!=='ALL'?' IN '+(activeFilter==='null'?'UNKNOWN':'R'+activeFilter):'')+'</div></div>';
+    return;
+  }
+
+  list.innerHTML=filtered.map(function(e){
+    var rClass=e.region?'r'+e.region:'';
+    var rLabel=e.region?'R'+e.region:'UNKNOWN';
+    var bd=(e.breakdown||[]).map(function(b){return '<div class="bd-item">→ '+escH(b)+'</div>';}).join('');
+    var stCls=e.status==='approved'?'st-approved':e.status==='rejected'?'st-rejected':'st-pending';
+    var cc=confidenceClass(e.confidence||0);
+    return '<div class="entry-card status-'+e.status+'" data-id="'+e.id+'">'
+      +'<div class="ecard-top" data-action="edit" data-id="'+e.id+'">'
+        +'<div class="ecard-desc">'+escH(e.description)+'</div>'
+        +'<div class="ecard-right"><div class="ecard-total">'+fmtN(e.total)+'</div>'
+        +(e.status==='rejected'?'<button class="ecard-del" data-action="restore" data-id="'+e.id+'" style="color:var(--green);font-size:9px;letter-spacing:.4px;width:auto">RESTORE</button>':'')
+        +'<button class="ecard-del" data-action="del" data-id="'+e.id+'">×</button></div>'
+      +'</div>'
+      +'<div class="ecard-meta">'
+        +'<span class="tag dt">'+fmtDate(e.date)+'</span>'
+        +'<span class="tag '+rClass+'">'+rLabel+'</span>'
+        +'<span class="tag truck">'+escH(e.truckNo||'—')+'</span>'
+        +plateTagHTML(e.truckNo)
+        +(e.quantity>1?'<span class="tag qty">×'+e.quantity+'</span>':'')
+        +'<span class="tag '+(e.hasMargin?'mon':'moff')+'" data-action="margin" data-id="'+e.id+'">'+(e.hasMargin?'MARGIN':'NO MARGIN')+'</span>'
+        +'<span class="tag '+cc+'">'+(e.confidence||0)+'%</span>'
+      +'</div>'
+      +(bd?'<div class="ecard-bd">'+bd+'</div>':'')
+      +'<div class="ecard-math">'
+        +'<div class="math-cell"><div class="math-lbl">REAL</div><div class="math-val">'+fmtN(e.real)+'</div></div>'
+        +'<div class="math-cell"><div class="math-lbl">MARGIN</div><div class="math-val">'+fmtN(e.margin)+'</div></div>'
+        +'<div class="math-cell"><div class="math-lbl">COST</div><div class="math-val">'+fmtN(e.cost)+'</div></div>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+
+  updateBadges();
+}
+
+// ═══════════════════════════════════════════════════════
+// EDIT MODAL
+// ═══════════════════════════════════════════════════════
+function openEdit(id){
+  var e=entries.find(function(x){return x.id===id;});
+  if(!e) return;
+  editId=id;
+  editHasMargin=e.hasMargin;
+  document.getElementById('eDesc').value=e.description||'';
+  document.getElementById('eDate').value=e.date||'';
+  document.getElementById('eTruck').value=e.truckNo||'';
+  document.getElementById('eReal').value=e.real||'';
+  document.getElementById('eQty').value=e.quantity||1;
+  updateMpick();
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEdit(){ document.getElementById('editModal').classList.remove('open'); editId=null; }
+function updateMpick(){
+  document.getElementById('mpYes').className='mpick'+(editHasMargin?' yes':'');
+  document.getElementById('mpNo').className='mpick'+(editHasMargin?'':' no');
+}
+function saveEdit(){
+  var idx=entries.findIndex(function(x){return x.id===editId;});
+  if(idx<0){closeEdit();return;}
+  var old=entries[idx];
+  var truck=resolveTruckField(document.getElementById('eTruck').value.trim());
+  var newData={
+    description:document.getElementById('eDesc').value.trim()||old.description,
+    date:document.getElementById('eDate').value||old.date,
+    truckNo:truck,
+    region:getRegion(truck)||old.region,
+    real:parseFloat(document.getElementById('eReal').value)||old.real,
+    quantity:parseInt(document.getElementById('eQty').value)||1,
+    hasMargin:editHasMargin
+  };
+  // Log corrections
+  var fields=['description','date','truckNo','real','quantity','hasMargin'];
+  fields.forEach(function(f){
+    if(String(old[f])!==String(newData[f])){
+      corrections.push({entryId:editId,field:f,oldVal:old[f],newVal:newData[f],ts:Date.now()});
+    }
+  });
+  // Re-score after edit
+  var updated=calcEntry(Object.assign({},old,newData));
+  var conf=scoreEntry(updated);
+  updated.confidence=conf.score; updated.confReasons=conf.reasons;
+  // If was pending and now high confidence, suggest approval
+  if(updated.status==='pending'&&conf.score>=85) updated.status='approved';
+  updated.autoApproved=false; // a human just touched this entry — it's reviewed now, not auto
+  entries[idx]=updated;
+  save(); closeEdit();
+  renderLedger(); renderQueue(); updateBadges();
+  toast('Entry updated','ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════
+function renderExport(){
+  var approved=entries.filter(function(e){return e.status==='approved';});
+  var grand=approved.reduce(function(s,e){return s+e.total;},0);
+  var wk=document.getElementById('weekIn').value||isoWeek();
+  var r=[1,2,3].map(function(n){return approved.filter(function(e){return e.region===n;}).length;});
+  document.getElementById('exSum').innerHTML=
+    '<div class="ex-row"><span class="ex-k">WEEK</span><span class="ex-v">Week '+wk+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">APPROVED ENTRIES</span><span class="ex-v">'+approved.length+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">R1</span><span class="ex-v" style="color:var(--r1)">'+r[0]+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">R2</span><span class="ex-v" style="color:var(--r2)">'+r[1]+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">R3</span><span class="ex-v" style="color:var(--r3)">'+r[2]+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">PENDING (NOT EXPORTED)</span><span class="ex-v" style="color:var(--yellow)">'+entries.filter(function(e){return e.status==='pending';}).length+'</span></div>'
+    +'<div class="ex-row"><span class="ex-k">APPROVED TOTAL</span><span class="ex-v" style="color:var(--accent)">'+fmtN(grand)+'</span></div>';
+}
+
+function exportExcel(){
+  var approved=entries.filter(function(e){return e.status==='approved';});
+  if(!approved.length){toast('No approved entries','err');return;}
+  var wk=parseInt(document.getElementById('weekIn').value)||isoWeek();
+  var starts={1:parseInt(document.getElementById('snR1').value)||1,
+               2:parseInt(document.getElementById('snR2').value)||1,
+               3:parseInt(document.getElementById('snR3').value)||1};
+  var wb=XLSX.utils.book_new();
+  [1,2,3].forEach(function(rn){
+    var rName='R'+rn;
+    var rEntries=approved.filter(function(e){return e.region===rn;});
+    var rows=[];
+    rEntries.forEach(function(e){
+      var trucks=e.truckNo?e.truckNo.split(',').map(function(t){return t.trim();}):[e.truckNo||''];
+      if(trucks.length>1){trucks.forEach(function(t){rows.push(Object.assign({},e,{truckNo:t,quantity:1}));});}
+      else{rows.push(e);}
+    });
+    var aoa=[
+      ['','','OVEST','','','','','','','',''],
+      ['','','INVOICE AUTOMATION','','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','Billed To: CLIENT','','','','','','','',''],
+      ['','','Invoice #: OVEST-W'+wk+'-'+rName,'','','','','','','',''],
+      ['','','Date: '+(new Date()).toLocaleDateString('en-GB'),'','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','','','','','','','','',''],
+      ['','','','','','','','','0.85','',''],
+      ['','S/N','DATE','ITEM DESCRIPTION','QUANTITY','TRUCK NO.','PLATE NO.','REAL','MARGIN','COST','TOTAL']
+    ];
+    var dataStart=aoa.length+1;
+    var sn=starts[rn];
+    rows.forEach(function(e,ri){
+      var p=(e.date||'2026-01-01').split('-').map(Number);
+      var dobj=new Date(p[0],p[1]-1,p[2]);
+      var rowNum=dataStart+ri;
+      aoa.push(['',sn++,dobj,e.description,e.quantity,
+        parseFloat(e.truckNo)||e.truckNo||'',getPlate(e.truckNo),
+        e.real,e.hasMargin?{f:'H'+rowNum+'*0.85'}:0,
+        {f:'H'+rowNum+'+I'+rowNum},{f:'E'+rowNum+'*J'+rowNum}]);
+    });
+    var lastRow=dataStart+rows.length-1;
+    if(rows.length){
+      aoa.push(['','','','TOTAL','','','','','','',{f:'SUM(K'+dataStart+':K'+lastRow+')'}]);
+      var totRow=aoa.length;
+      aoa.push(['','','','VAT (7.5%)','','','','','','',{f:'K'+totRow+'*0.075'}]);
+      aoa.push(['','','','GRAND TOTAL','','','','','','',{f:'K'+totRow+'+K'+(totRow+1)}]);
+    }
+    aoa.push([]);
+    aoa.push(['','','BANK: [Your Bank Name]']);
+    aoa.push(['','','Account: [Business Name] — 0000000000']);
+    aoa.push(['','','Phone: 0800-000-0000 / 0800-000-0001']);
+    aoa.push(['','','Email: demo@example.com']);
+    var ws=XLSX.utils.aoa_to_sheet(aoa);
+    for(var r=dataStart-1;r<dataStart+rows.length-1;r++){
+      var cr=XLSX.utils.encode_cell({r:r,c:2}); if(ws[cr]) ws[cr].z='DD/MM/YYYY';
+    }
+    ws['!cols']=[{wch:2},{wch:6},{wch:14},{wch:35},{wch:10},{wch:10},{wch:14},
+      {hidden:true,wch:12},{hidden:true,wch:12},{wch:12},{wch:14}];
+    XLSX.utils.book_append_sheet(wb,ws,rName);
+  });
+  XLSX.writeFile(wb,'OVEST_Week'+wk+'_v2.xlsx');
+  toast('✓ Excel downloaded — Week '+wk+' (approved only)','ok');
+}
+
+// ═══════════════════════════════════════════════════════
+// UNRECOGNIZED LINES
+// ═══════════════════════════════════════════════════════
+function showUnrecognized(lines, parsed){
+  document.getElementById('skipInfo').textContent=parsed+' entries queued. '+lines.length+' line'+(lines.length>1?'s':'')+' could not be read:';
+  document.getElementById('skipList').innerHTML=lines.map(function(l){
+    return '<div style="font-size:10px;color:var(--yellow);padding:5px 8px;margin-bottom:3px;'
+      +'background:rgba(245,200,66,.05);border:1px solid rgba(245,200,66,.12);border-radius:3px;'
+      +'word-break:break-word;line-height:1.5">'+escH(l)+'</div>';
+  }).join('');
+  document.getElementById('skipModal').classList.add('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENEWAL MODAL
+// ═══════════════════════════════════════════════════════
+function openRenewalModal(rdata){
+  renewalData=rdata;
+  var totalUnits=rdata.groups.reduce(function(s,g){return s+g.trucks.length;},0);
+  var suggested=totalUnits>0&&rdata.grandTotal>0?Math.round(rdata.grandTotal/totalUnits/100)*100:0;
+  document.getElementById('renewalInfo').textContent=
+    rdata.groups.length+' paper types · '+totalUnits+' total truck-paper units'
+    +(rdata.grandTotal?' · Total ₦'+rdata.grandTotal.toLocaleString():'');
+  document.getElementById('renewalItems').innerHTML=rdata.groups.map(function(g,i){
+    return '<div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">'
+      +'<div style="font-size:10px;color:var(--text);margin-bottom:6px;letter-spacing:.5px">'+escH(g.label)+'</div>'
+      +'<div style="font-size:9px;color:var(--muted2);margin-bottom:8px">'+g.trucks.length+' trucks: '
+        +g.trucks.map(function(t){return t+(getPlate(t)?' ('+getPlate(t)+')':'');}).join(' · ')+'</div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:9px;color:var(--muted2)">₦ / truck</span>'
+        +'<input type="number" class="renewal-price" data-idx="'+i+'" value="'+suggested+'" '
+          +'style="flex:1;background:var(--surface);color:var(--text);border:1px solid var(--border);'
+          +'border-radius:4px;padding:8px 10px;font-family:var(--font);font-size:13px;outline:none">'
+        +'<span style="font-size:10px;color:var(--accent);min-width:70px;text-align:right" id="rTotal'+i+'">₦0</span>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+  document.getElementById('renewalTarget').textContent=rdata.grandTotal?'Target ₦'+rdata.grandTotal.toLocaleString():'';
+  document.getElementById('renewalModal').classList.add('open');
+  document.querySelectorAll('.renewal-price').forEach(function(inp){
+    inp.addEventListener('input',updateRenewalTotal);
+  });
+  updateRenewalTotal();
+}
+
+function updateRenewalTotal(){
+  var total=0;
+  document.querySelectorAll('.renewal-price').forEach(function(inp,i){
+    var g=renewalData&&renewalData.groups[i];
+    var lineTotal=g?(parseFloat(inp.value)||0)*g.trucks.length:0;
+    total+=lineTotal;
+    var el=document.getElementById('rTotal'+i);
+    if(el) el.textContent=fmtN(lineTotal);
+  });
+  document.getElementById('renewalRunning').textContent=fmtN(total);
+  var target=renewalData&&renewalData.grandTotal, targetEl=document.getElementById('renewalTarget');
+  if(target){
+    var diff=Math.round(total-target);
+    if(Math.abs(diff)<10){targetEl.style.color='var(--green)';targetEl.textContent='✓ Matches total';}
+    else{targetEl.style.color=diff>0?'var(--red)':'var(--muted2)';
+      targetEl.textContent='Target ₦'+target.toLocaleString()+' — '+(diff>0?'over':'under')+' by ₦'+Math.abs(diff).toLocaleString();}
+  }
+}
+
+function confirmRenewal(){
+  if(!renewalData) return;
+  var prices={};
+  document.querySelectorAll('.renewal-price').forEach(function(inp,i){
+    var g=renewalData.groups[i]; if(g) prices[g.label]=parseFloat(inp.value)||0;
+  });
+  var newE=renewalToEntries(renewalData.groups, prices, renewalData.date);
+  if(!newE.length){toast('Set prices first','err');return;}
+  entries=entries.concat(newE);
+  save(); document.getElementById('renewalModal').classList.remove('open');
+  document.getElementById('msgIn').value='';
+  updateBadges();
+  toast('✓ '+newE.length+' renewal entries queued','ok');
+  switchTab('q');
+  renewalData=null;
+}
+
+// ═══════════════════════════════════════════════════════
+// PARSE HANDLER
+// ═══════════════════════════════════════════════════════
+async function handleParse(replaceMode){
+  var text=document.getElementById('msgIn').value.trim();
+  if(!text){toast('Paste a message first','err');return;}
+
+  var dedupe=stripDuplicateBlocks(text);
+  text=dedupe.text;
+
+  // Renewal route
+  if(!aiMode && looksLikeRenewal(text)){
+    var rdata=parseRenewal(text);
+    if(rdata.groups.length){openRenewalModal(rdata);return;}
+  }
+
+  var parseBtn=document.getElementById('parseBtn');
+  var replBtn=document.getElementById('parseReplaceBtn');
+  parseBtn.disabled=true; replBtn.disabled=true;
+  parseBtn.innerHTML='<span class="spinner"></span>'+(replaceMode?'REPLACING…':'PARSING…');
+
+  try{
+    var newE, skipped=[];
+    if(aiMode){
+      newE=await parseAI(text);
+    } else {
+      var result=groupParsed(localParse(text));
+      newE=result.entries; skipped=result.unrecognized||[];
+    }
+
+    if((!newE||!newE.length)&&!skipped.length){
+      toast('No items found — check format','err');
+    } else {
+      if(newE&&newE.length){
+        // Log raw message
+        var rawId=uid();
+        rawLog.push({id:rawId, text:text, ts:Date.now(), entryIds:newE.map(function(e){return e.id;})});
+        if(rawLog.length>50) rawLog=rawLog.slice(-50); // keep last 50
+
+        if(replaceMode){ entries=newE; }
+        else { entries=entries.concat(newE); }
+
+        document.getElementById('msgIn').value='';
+        save(); updateBadges();
+        var autoApproved=newE.filter(function(e){return e.status==='approved';}).length;
+        var pending=newE.filter(function(e){return e.status==='pending';}).length;
+        var msg='✓ '+newE.length+' queued — '+autoApproved+' auto-approved, '+pending+' need review';
+        if(dedupe.duplicates.length) msg+=' · '+dedupe.duplicates.length+' duplicate block'+(dedupe.duplicates.length>1?'s':'')+' skipped';
+        if(skipped.length>0){ showUnrecognized(skipped, newE.length); }
+        else { toast(msg,'ok'); switchTab('q'); }
+      }
+    }
+  } catch(err){ toast('Error: '+err.message,'err'); }
+  parseBtn.disabled=false; replBtn.disabled=false;
+  parseBtn.textContent='PARSE + QUEUE';
+}
+
+async function parseAI(text){
+  if(!apiKey){ throw new Error('No API key set — tap 🔑 in the header first'); }
+  // NOTE: this calls Anthropic directly from the browser using the key you entered
+  // via the 🔑 button. That key lives only in this browser's local storage (see the
+  // key modal) — it is never in this file, so it's safe even if this file itself is
+  // shared or committed somewhere public. Still, anyone using AI MODE on this device
+  // is spending against YOUR key, so don't leave this open on a shared machine.
+  var res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{
+      'Content-Type':'application/json',
+      'x-api-key':apiKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({
+      model:'claude-sonnet-5',max_tokens:8000,
+      system:'Parse WhatsApp maintenance messages for Nigerian trucking company Ovest.\nReturn ONLY a JSON array, no markdown, no backticks.\nRULES:\n1. Group items by truck. Merge into one smart description per truck per day.\n2. Transport and overtime costs fold INTO the parts line — add their amount to realAmount, but never mention "transport" or "overtime" in the description text.\n3. Same item same price on multiple trucks → one entry, truckNo="X.XX, X.XX", quantity=count.\n4. hasMargin=false (pass through at cost, no markup) for: fines (Lastma, VIO, FRSC, road worthiness), tout/area boys payments, police charges, security, accident settlement, hackney permit, stage carriage permit, heavy duty permit, TTP permit, operator permit, any other government/regulatory permit or paper renewal, rtsss, mid-year renewal, bypass renewal, insurance renewal, diesel. Every other real repair/parts cost = hasMargin true.\nOutput fields: date(YYYY-MM-DD), description, truckNo, quantity, realAmount, hasMargin, breakdown[]\nUse 2026 if year not specified. Return ONLY the JSON array.',
+      messages:[{role:'user',content:text}]
+    })
+  });
+  var data=await res.json();
+  if(data.error) throw new Error('Claude API: '+data.error.message);
+  if(data.stop_reason==='max_tokens') throw new Error('Response cut off (too much text at once) — split into 2 smaller batches and try again');
+  var raw=data.content.map(function(c){return c.text||'';}).join('');
+  var cleaned=raw.replace(/```json|```/g,'').trim();
+  var s=cleaned.indexOf('['), en=cleaned.lastIndexOf(']');
+  if(s!==-1&&en!==-1&&en>s) cleaned=cleaned.slice(s,en+1);
+  cleaned=cleaned.replace(/,\s*([\]}])/g,'$1'); // strip trailing commas before ] or }
+  var parsed;
+  try{ parsed=JSON.parse(cleaned); }
+  catch(e){ throw new Error('Claude returned malformed JSON ('+e.message+') — try again, or split the message into smaller batches'); }
+  return parsed.map(function(p){
+    var resolvedTruck=resolveTruckField(p.truckNo||'');
+    var e=calcEntry({id:uid(),date:p.date||todayStr(),description:p.description,
+      quantity:Number(p.quantity)||1,truckNo:resolvedTruck,
+      region:getRegion(resolvedTruck),real:Number(p.realAmount)||0,
+      hasMargin:p.hasMargin!==false,breakdown:p.breakdown||[]});
+    var conf=scoreEntry(e); e.confidence=conf.score; e.confReasons=conf.reasons;
+    e.status=conf.score>=85?'approved':'pending';
+    e.autoApproved=e.status==='approved';
+    return e;
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// EVENT BINDING
+// ═══════════════════════════════════════════════════════
+// Tabs
+document.getElementById('tpb').addEventListener('click',function(){switchTab('p');});
+document.getElementById('tqb').addEventListener('click',function(){switchTab('q');});
+document.getElementById('tlb').addEventListener('click',function(){switchTab('l');});
+document.getElementById('txb').addEventListener('click',function(){switchTab('x');});
+
+// AI toggle
+document.getElementById('aiToggle').addEventListener('click',function(){
+  if(!aiMode && !apiKey){ openKeyModal(); return; } // need a key before AI mode can do anything
+  aiMode=!aiMode;
+  this.classList.toggle('on',aiMode);
+  document.getElementById('aiLbl').textContent=aiMode?'CLAUDE':'LOCAL';
+});
+
+// API key modal
+function openKeyModal(){
+  document.getElementById('apiKeyIn').value=apiKey||'';
+  document.getElementById('keyModal').classList.add('open');
+  document.getElementById('keyBtn').classList.toggle('set',!!apiKey);
+}
+document.getElementById('keyBtn').addEventListener('click',openKeyModal);
+document.getElementById('keyModal').addEventListener('click',function(ev){
+  if(ev.target===this) this.classList.remove('open');
+});
+document.getElementById('keySave').addEventListener('click',function(){
+  var v=document.getElementById('apiKeyIn').value.trim();
+  if(!v){ toast('Paste a key first','err'); return; }
+  saveKey(v);
+  document.getElementById('keyBtn').classList.add('set');
+  document.getElementById('keyModal').classList.remove('open');
+  if(!aiMode){
+    aiMode=true;
+    document.getElementById('aiToggle').classList.add('on');
+    document.getElementById('aiLbl').textContent='CLAUDE';
+  }
+  toast('✓ Key saved to this browser — AI MODE on','ok');
+});
+document.getElementById('keyClear').addEventListener('click',function(){
+  saveKey('');
+  document.getElementById('apiKeyIn').value='';
+  document.getElementById('keyBtn').classList.remove('set');
+  document.getElementById('keyModal').classList.remove('open');
+  if(aiMode){
+    aiMode=false;
+    document.getElementById('aiToggle').classList.remove('on');
+    document.getElementById('aiLbl').textContent='LOCAL';
+  }
+  toast('Key cleared — back to LOCAL mode','ok');
+});
+
+// Parse buttons
+document.getElementById('parseBtn').addEventListener('click',function(){handleParse(false);});
+document.getElementById('parseReplaceBtn').addEventListener('click',function(){handleParse(true);});
+
+// Queue — event delegation on flashcards
+document.getElementById('flashcardWrap').addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-action]');
+  if(!el) return;
+  var action=el.dataset.action, id=el.dataset.id;
+  if(!id) return;
+  if(action==='approve') setStatus(id,'approved');
+  else if(action==='reject') setStatus(id,'rejected');
+  else if(action==='edit') openEdit(id);
+});
+
+// Approve all button (wired via onclick in HTML for simplicity)
+window.approveAll=approveAll;
+
+// Region filter
+document.getElementById('regionFilter').addEventListener('click',function(ev){
+  var btn=ev.target.closest('[data-f]');
+  if(!btn) return;
+  activeFilter=btn.dataset.f;
+  document.querySelectorAll('#regionFilter .rfilt').forEach(function(b){
+    b.classList.toggle('active',b.dataset.f===activeFilter);
+  });
+  renderLedger();
+});
+
+// Ledger — event delegation
+document.getElementById('eList').addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-action]');
+  if(!el) return;
+  var action=el.dataset.action, id=el.dataset.id;
+  if(!action||!id) return;
+  ev.stopPropagation();
+  if(action==='del'){
+    entries=entries.filter(function(e){return e.id!==id;});
+    save(); renderLedger(); updateBadges();
+  } else if(action==='restore'){
+    var ridx=entries.findIndex(function(e){return e.id===id;});
+    if(ridx>=0){ entries[ridx].status='pending'; save(); renderLedger(); renderQueue(); updateBadges();
+      toast('Restored to Queue','ok'); switchTab('q'); }
+  } else if(action==='margin'){
+    var idx=entries.findIndex(function(e){return e.id===id;});
+    if(idx>=0){ entries[idx].hasMargin=!entries[idx].hasMargin; entries[idx]=calcEntry(entries[idx]); }
+    save(); renderLedger();
+  } else if(action==='edit'){
+    openEdit(id);
+  }
+});
+
+// Show rejected toggle
+document.getElementById('showRejBtn').addEventListener('click',function(){
+  showRejected=!showRejected; renderLedger();
+});
+
+// Clear all
+document.getElementById('clearBtn').addEventListener('click',function(){
+  if(!entries.length){toast('Nothing to clear','err');return;}
+  showConfirm('Clear ALL '+entries.length+' entries? Cannot be undone.',function(){
+    entries=[]; rawLog=[]; save(); renderLedger(); renderQueue(); updateBadges();
+    toast('Cleared','ok');
+  });
+});
+
+// Confirm dialog
+document.getElementById('confirmYes').addEventListener('click',function(){
+  document.getElementById('confirmBox').classList.remove('open');
+  if(confirmCallback){confirmCallback();confirmCallback=null;}
+});
+document.getElementById('confirmNo').addEventListener('click',function(){
+  document.getElementById('confirmBox').classList.remove('open');
+  confirmCallback=null;
+});
+
+// Skip modal
+document.getElementById('skipOk').addEventListener('click',function(){
+  document.getElementById('skipModal').classList.remove('open'); switchTab('q');
+});
+document.getElementById('skipModal').addEventListener('click',function(ev){
+  if(ev.target===this){this.classList.remove('open');switchTab('q');}
+});
+
+// Renewal modal
+document.getElementById('renewalConfirm').addEventListener('click',confirmRenewal);
+document.getElementById('renewalCancel').addEventListener('click',function(){
+  document.getElementById('renewalModal').classList.remove('open'); renewalData=null;
+});
+document.getElementById('renewalModal').addEventListener('click',function(ev){
+  if(ev.target===this){this.classList.remove('open');renewalData=null;}
+});
+
+// Edit modal
+document.getElementById('modalCancel').addEventListener('click',closeEdit);
+document.getElementById('modalSave').addEventListener('click',saveEdit);
+document.getElementById('editModal').addEventListener('click',function(ev){if(ev.target===this)closeEdit();});
+document.getElementById('mpYes').addEventListener('click',function(){editHasMargin=true;updateMpick();});
+document.getElementById('mpNo').addEventListener('click',function(){editHasMargin=false;updateMpick();});
+
+// Export
+document.getElementById('dlBtn').addEventListener('click',exportExcel);
+document.getElementById('weekIn').addEventListener('input',function(){renderExport();});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+load();
+document.getElementById('weekIn').value=isoWeek();
+document.getElementById('keyBtn').classList.toggle('set',!!apiKey);
+updateBadges();
+renderExport();
+
+})();
+</script>
+</body>
+</html>
